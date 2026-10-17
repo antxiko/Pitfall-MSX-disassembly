@@ -14,7 +14,7 @@
 # comportamientos distintos). Aqui se pulsa RETURN primero, o sea que lo que se
 # recorre es una PARTIDA.
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 file mkdir "$DIR/mapa"
 set renderer SDLGL-PP

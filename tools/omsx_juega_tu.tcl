@@ -12,7 +12,7 @@
 # Controles:  RETURN/cursores/espacio (el teclado emula al joystick).
 # Cerrar la ventana cuando acabes: el replay del ultimo minuto ya esta en disco.
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 file mkdir "$DIR/mapa"
 set renderer SDLGL-PP

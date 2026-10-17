@@ -8,7 +8,7 @@
 # (El intento con breakpoint en 0x9EE6 fallo: su callback usaba una variable
 # que aun no existia, el bp saltaba sin parar y la emulacion se arrastraba.)
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 file mkdir "$DIR/prueba"
 set renderer SDLGL-PP

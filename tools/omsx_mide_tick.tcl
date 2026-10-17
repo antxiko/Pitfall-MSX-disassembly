@@ -14,7 +14,7 @@
 #     la medida no vale (leccion de la serie: un cero sin control no es dato).
 #
 #   openmsx -machine C-BIOS_MSX1_EU -cart pitfall.rom -script tools/omsx_mide_tick.tcl
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 set renderer SDLGL-PP
 set LOG [open "$DIR/tick.log" w]

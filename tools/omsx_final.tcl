@@ -5,7 +5,7 @@
 # log si cambia el modo); quita el acelerador y deja correr mas alla del
 # reloj de 20 minutos. Al final, foto con el renderer encendido y volcados.
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 set renderer SDLGL-PP
 

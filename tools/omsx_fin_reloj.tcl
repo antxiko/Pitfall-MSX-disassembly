@@ -5,7 +5,7 @@
 # escribe "00:02" para llegar al final en dos segundos en vez de en veinte
 # minutos, y se capturan los treinta segundos siguientes.
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 file mkdir "$DIR/fin"
 set renderer SDLGL-PP

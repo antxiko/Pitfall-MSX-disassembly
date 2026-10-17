@@ -5,7 +5,7 @@
 # 'after realtime' y el acelerador PUESTO; y las medidas de verdad son las
 # lecturas sincronas de VRAM/RAM, no la foto.
 
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 
 set renderer SDLGL-PP

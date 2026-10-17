@@ -1,5 +1,5 @@
 # El reloj de Pitfall! y el arranque por tecla, medidos sin suponer nada.
-set DIR "C:/Users/Antxiko/Documents/DES_ASM/PITFALL_DISAM/work/omsx"
+set DIR "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/PITFALL_DISAM/work/omsx"
 file mkdir $DIR
 set renderer SDLGL-PP
 set LOG [open "$DIR/reloj.log" w]
