@@ -1,6 +1,253 @@
-# The code
+# Under the hood
 
-## Everything happens inside the interrupt
+## Getting started
+
+### What you need
+
+`pasmo` and `z80dasm` to assemble and disassemble, and Python 3 for the tools.
+No other dependencies.
+
+The cartridge is not distributed with this repository: you need your own copy,
+named `pitfall.rom` in the project root. It is exactly 16384 bytes with this
+sha256:
+
+    4d899d6258a8b06dfae8c91a8c57230fa23ff364136d6a243fafeaf282c8be58
+
+With any other dump the listing will not reassemble. `make comprueba` tells you
+in one line.
+
+### The commands
+
+```sh
+make          # trace, build the listing and check everything
+make verify   # assemble the listing and compare its sha256 with the cartridge
+make sanity   # what reassembly cannot catch
+make test     # the 18 tests over the listing, no cartridge needed
+```
+
+`make` fails if the listing stops reproducing the cartridge byte for byte, if
+the tracer walks into an area declared as data, if an entry point falls inside
+one, or if a single byte of the 16384 is left unaccounted for.
+
+### The proof that decides
+
+A disassembly is trustworthy if assembling it gives back the original. That is
+`make verify`:
+
+    ensamblado : 16384 bytes  4d899d62...82c8be58
+    original   : 16384 bytes  4d899d62...82c8be58
+    OK: reproducible byte a byte
+
+### The second proof
+
+A listing can reassemble perfectly and still be wrong: if drawings are being
+read as instructions, the bytes do not change —only what is said about them
+does—. `make sanity` crosses the data ranges against the trace and ends with
+the split:
+
+      codigo trazado              9467   57.78 %
+      datos identificados         6917   42.22 %
+      sin explicar                   0    0.00 %
+      ==========================================
+      explicado                  16384  100.00 %
+
+### Without the cartridge
+
+The work is in `src/pitfall.asm` and the notes: 6,589 lines with 337 routines
+and tables named, 988 line comments anchored to their address and 130 ranges of
+data with their explanation next to them. The 18 tests run without the binary.
+
+### How it is organised
+
+The listing is **never edited by hand**: it is generated, governed by three
+files.
+
+| | |
+|---|---|
+| `src/pitfall.entries` | the entry points: where tracing starts |
+| `src/pitfall.nocode` | the areas that are NOT code, and how that is known |
+| `src/pitfall.notes` | the names, the comments and the data ranges |
+
+From those, `src/pitfall.asm`. Every note is anchored to its address, so it
+survives a retrace.
+
+The `.entries` file is long because the cartridge declares **one single entry
+point** —the BIOS reads the header and calls 0x8013— and everything else
+arrives by paths no static tracer can follow: the interrupt hook (0x80F7), the
+handlers that travel inside templates copied to RAM, the four dispatch tables
+and the sound vectors, declared one by one with the instruction that writes
+them noted alongside.
+
+#### How the data blocks are laid out
+
+Every data range declared in the `.notes` comes out as a block of its own: its
+own heading saying what it is for, its own label, and the dump aligned to its
+first byte, so where one table ends and the next begins is visible at a glance.
+An optional line gives the block the row width of its real structure -one
+eight-byte pattern per row, four bytes per animation record, `defw` for a table
+of pointers- and where a pointer lands on a block that has a name, that name is
+written next to it.
+
+### The tools
+
+In `tools/`, each with its own header:
+
+| | |
+|---|---|
+| `z80trace.py` | follows the flow from the entry points |
+| `mkasm.py` | builds the listing with the notes anchored |
+| `presupuesto.py` | the split of the 16384 bytes, and what is left unowned |
+| `refs.py` | which instructions point into a range, without inventing pointers |
+| `quien_apunta.py` | for each gap, who reads it from traced code |
+| `busca_autoescritura.py` | looks for writes into the ROM |
+| `mapa_escenas.py` | reproduces the ring of 255 scenes from the cartridge |
+| `busca_escaleras.py` | which scenes have a way down to the underground |
+| `ruta_optima.py` | the shortest route that collects the 32 treasures |
+| `monta_mapa_guion.py` | the 255 scenes on a grid, labelled |
+| `dibuja_guion.py` | that route drawn, one cell per screen |
+| `omsx_*.tcl` | the openMSX harnesses: boot, captures and walking the world |
+
+## The cartridge
+
+16384 bytes. No loader, no blocks: the MSX maps the cartridge at 0x8000-0xBFFF
+—page 2— and that is the whole picture of memory, with no overlays: no address
+means two different things at two different times.
+
+### Where it enters
+
+The first sixteen bytes are the header the BIOS reads:
+
+    41 42 13 80 00 00 00 00 00 00 00 00 00 00 00 00
+    'A' 'B'  \_ INIT = 0x8013
+
+The two letters mark an executable cartridge; of the four vectors only INIT is
+set —STATEMENT, DEVICE and TEXT, the BASIC ones, are zero—.
+
+At 0x8010 there are three bytes that are neither header nor ever executed
+here: `C3 F7 80`, a ready-made `jp 0x80F7`. The boot code copies them to the
+interrupt hook, and that is where they run.
+
+### What the boot does
+
+INIT (0x8013):
+
+- clears 0xE000-0xEFFF in one go (0x8017), where the state will live, and puts
+  the stack at 0xE54B (0x8023);
+- silences the sound chip (0x8026) and clears the 16 KB of video memory
+  (0x802D);
+- copies the three bytes at 0x8010 to the H.KEYI hook, 0xFD9A (0x803C-0x8046);
+- runs the intro (0x805C), clears video memory again and loads the sprites;
+- sets up the game and sits in a two-byte loop, 0x80F5.
+
+That empty loop is the main program. **The whole game runs inside the
+interrupt**, fifty or sixty times a second.
+
+### Where the state lives
+
+Everything the game keeps lives in RAM from 0xE000. The most-read addresses:
+
+| | |
+|---|---|
+| 0xE012 | lives left |
+| 0xE05F | what is being pressed, in joystick format |
+| 0xE1D0-0xE1D4 | the clock, already stored as tile numbers |
+| 0xE1D6-0xE1DB | the six digits of the score |
+| 0xE1E6-0xE1ED | the four sound vectors |
+| 0xE20E-0xE21B | the copy of the fourteen sound chip registers |
+| 0xE21D-0xE220 | the 32 bits of treasures already taken |
+| 0xE221 | whether the demo is running |
+| 0xE222 | **the screen register**: the whole world fits here |
+| 0xE224 / 0xE225 | the scene's variant and kind, taken from 0xE222 |
+| 0xE229-0xE246 | the ten collision boxes |
+| 0xE247 | how many live objects, then one pointer per object |
+| 0xE26A-0xE2BD | the sprite attribute table, uploaded whole every frame |
+
+Behind that come the object structures, packed with no gap: 0xE2BF, 0xE2D5
+(the player), 0xE2ED, 0xE303, 0xE319 and 0xE32F. The player's takes 24 bytes
+and the other five 22, closing the chain at 0xE345.
+
+### The screen, and the three registers the game never touches
+
+The cartridge writes five of the video chip's eight registers: 0 and 1 (mode
+and screen), 3 and 4 (colour and pattern bases) and 7 (the border, 0x11: black,
+at 0x8036).
+
+**Registers 2, 5 and 6 are never written**: they are the ones that say where
+the name table, the sprite attributes and the sprite patterns live, and the
+game writes to 0x1800, 0x1B00 and 0x3800-0x3FFF trusting the bases the BIOS
+left.
+
+| | |
+|---|---|
+| 0x0000 | the tile patterns (register 4 = 0x00, at 0xB79A) |
+| 0x1800 | the name table |
+| 0x1B00 | the sprite attributes |
+| 0x2000 | the colours (register 3 = 0x80, at 0xB794) |
+| 0x3800 | the sprite patterns |
+
+Register 1 holds 0xE2 (0x8047): 16 KB, screen and interrupt on, 16x16 sprites.
+
+**The intro runs in one screen mode and the game in another**: 0xB6B2 sets
+register 0 to 0x02 —graphics mode 2— for the entry banner, and 0xB788 puts it
+back to 0x00, graphics mode 1. That is why the game's colour table is 32 bytes
+and not 6144: in the game's mode colour goes per group of eight tiles.
+
+### How the drawings are stored
+
+There is a 58-byte decompressor at 0xB142 that writes straight to the video
+port. The format: two bytes of destination address, then one-byte tokens with
+the counter in the low six bits —bit 7 skip N positions, bit 6 copy N literals,
+neither repeat the next byte N times, zero ends—.
+
+That covers the tile and sprite patterns (0x909E-0x95FE), the nine sprite
+blocks of the scene handlers (0x981E-0x99AF) and the six of the intro
+(0xBAB2-0xBC61). Stored raw: the four 16-tile scenery sets (0x95FE-0x97FE) and
+seven loose sprite patterns (0x97FE-0x981E and 0x99AF-0x9A6F).
+
+Every compressed block ends **exactly** where the next one starts, and that
+pins its size without guessing.
+
+### The typography fits in twelve tiles
+
+There is not one string of text. The only font is twelve tiles: the ten digits
+(0xB8-0xC1), the colon (0xC2) and the blank (0xC3), just enough for the score
+and the clock. Everything else that looks like text is drawing.
+
+### The full split
+
+Not one byte unaccounted for: 9,467 of code reached by the tracer and 6,917 of
+data, each inside a declared range with the instruction that reads it noted
+alongside.
+
+| | |
+|---|---|
+| 0x8000-0x8010 | the header |
+| 0x8010-0x8013 | the three bytes copied to the interrupt hook |
+| 0x8013-0x8A69 | boot, the player, collisions, the jump, the score and the lives |
+| 0x8A69-0x8AFF | RAM initialisers, the class table, the jump curve and the walk scripts |
+| 0x8AFF-0x8E1B | screen and sprite loading, and scene drawing |
+| 0x8E1B-0x8F06 | the floor strips and the six sinking patterns |
+| 0x8F06-0x9090 | the scenery cell scripts |
+| 0x9090-0x909E | fourteen raw tile numbers: row 23 |
+| 0x909E-0x95FE | the five big blocks of compressed graphics |
+| 0x95FE-0x97FE | the four 16-tile scenery sets |
+| 0x97FE-0x9A6F | the sprites: nine compressed blocks and seven raw patterns |
+| 0x9A6F-0xA086 | the frame, the objects, the screen change, the score and the clock |
+| 0xA086-0xA43A | the scenery tables, the four scene layouts and the 14x18 one |
+| 0xA43A-0xA61A | the vine |
+| 0xA61A-0xA69E | the 33 phases the vine is traced with |
+| 0xA69E-0xAE90 | the object handlers and the eight scene routines |
+| 0xAE90-0xAED4 | the four dispatch tables |
+| 0xAED4-0xB113 | cell scripts, object templates, animation scripts and the colours |
+| 0xB113-0xB393 | the video layer, the input and the sound upload |
+| 0xB393-0xB6B1 | the sound table and the nine routines it installs |
+| 0xB6B1-0xB9E4 | the intro and the demo |
+| 0xB9E4-0xBC6D | the intro's tables and graphics |
+| 0xBC6D-0xC000 | the padding up to 16 KB: 915 bytes, all zero |
+
+## The code
+
+### Everything happens inside the interrupt
 
 The main program is two bytes: a jump to itself, at 0x80F5. The game runs in
 the H.KEYI hook, which the BIOS calls on every screen refresh and which always
@@ -14,7 +261,7 @@ does the same thing (0x80F7-0x8100):
 and after that, at 0x8103, the 0x54 bytes at 0xE26A go to video memory 0x1B00:
 the whole sprite attribute table, once per frame.
 
-## And it never returns to the BIOS
+### And it never returns to the BIOS
 
 The end of the hook is not a normal `ret`: it is eleven `pop`s in a row
 (0x810F-0x8122) that unstack what the BIOS saved on entering the interrupt
@@ -26,7 +273,7 @@ The first `pop hl` eats the return address to the BIOS, and the `ei` / `ret`
 at 0x8123 hands control straight back to the interrupted program. The rest of
 the BIOS interrupt routine never runs.
 
-## The frame
+### The frame
 
 0x9A6F, in order:
 
@@ -39,7 +286,7 @@ the BIOS interrupt routine never runs.
 5. the two sprites above the player (0x9D03);
 6. the close (0x9AE0): system keys and the idle timer.
 
-## The character is three sprites, one per colour
+### The character is three sprites, one per colour
 
 An MSX1 sprite is one colour, so a three-colour player is three sprites. 0x9D03
 builds the other two from the main one: same X, **16 pixels higher**, with
@@ -74,7 +321,7 @@ The emulator dump agrees: three sprite entries at 0xE2A2 with the same X, Y 109
 for the main one and 93 for the other two, patterns 0x34, 0x7C and 0xC4 —
 exactly 0x34, (0x34-0x20)+0x68 and (0x34-0x20)+0xB0—.
 
-## The objects: six bytes per axis, and one counter each
+### The objects: six bytes per axis, and one counter each
 
 0xE247 says how many objects are alive, followed by one pointer per object.
 Each object's counter (+0x11) is decremented and **only when it hits zero** is
@@ -112,7 +359,7 @@ The per-axis flags (0x9B1F):
 | bit 5 | it is animated (0x9AEC) |
 | bit 6 | it has its own handler (0x9AC2) |
 
-## Four dispatchers, all with the same trick
+### Four dispatchers, all with the same trick
 
 Jumps to computed addresses stack the return by hand: `ld de,<back>` /
 `push de` / `jp (hl)` (0x9AD2, and 0x9F89 the same). The return addresses are
@@ -129,7 +376,7 @@ The variant one takes the table in HL: the same routine serves three tables,
 and the caller decides which. The one at 0xAEA4 is only loaded by 0xAE2E, and
 only with scene kind 5.
 
-## The collision boxes
+### The collision boxes
 
 0xE229-0xE246 are ten three-byte records: class, left X and right X. The scene
 routines write them when the screen is set up, and 0x84EF, 0x8529 and 0x8589
@@ -155,7 +402,7 @@ underground (0x853A). The class goes straight to the dispatcher at 0x873B:
 Classes 2, 3 and 4 also push the player **sideways** out of the box
 (0x8555-0x8578): what is adjusted is his X; nothing touches the Y there.
 
-## The world is not stored: it is computed
+### The world is not stored: it is computed
 
 The scene you are in **is** the content of 0xE222, an 8-bit feedback shift
 register. 0xB68F steps it forward and 0xB69F steps it back with the exact
@@ -163,9 +410,9 @@ inverse function: leaving left undoes what right did. All eight bits are used:
 6-7 the scenery (0x9F91), 3-5 the kind (0x9EFB), 0-2 the variant (0x9EEF).
 
 The detail, with why there are exactly 255 screens, is in
-[Findings](FINDINGS.html).
+[Findings](CURIOSITIES.html).
 
-## Drawing a scene
+### Drawing a scene
 
 0x9EE6 is the only path that builds a screen: poking 0xE222 repaints nothing.
 It reads the scenery, kind and variant from the register, then builds:
@@ -184,7 +431,7 @@ The floor strips save two bytes per strip: the layout byte is **at once**
 offset into the table, copy length and video memory advance (0x8DA7). Each
 strip copies from `tabla+N` to `tabla+2N`.
 
-## The input: two joysticks and a keyboard in the same byte
+### The input: two joysticks and a keyboard in the same byte
 
 0xB249 reads both joystick ports through the sound chip into 0xE05F and 0xE061
 —with a `cpl` at 0xB257, because the chip delivers them inverted—. 0xB26E takes
@@ -195,7 +442,7 @@ Both sources end in the same place with the same shape, so the rest of the game
 cannot tell which you use. The demo exploits it: it writes the recorded input
 into 0xE05F (0x9A7E).
 
-## The sound never touches the chip: it touches fourteen bytes of RAM
+### The sound never touches the chip: it touches fourteen bytes of RAM
 
 0xE20E-0xE21B is a copy of sound chip registers 0 to 13, and 0xB37B uploads it
 whole with an `outd` loop, once per frame. Outside it, port 0xA1 is written in
@@ -219,7 +466,7 @@ A detail you cannot hear playing: **sounds 0 and 1 are mute twice over**. Their
 entry points to 0xB392 —a lone `ret`— and they install into slot 3, the only
 one the chain at 0xB35B never walks.
 
-## The vine is computed, not stored
+### The vine is computed, not stored
 
 The vine is painted every frame, and it is the code that paints it: what the
 cartridge does not carry is a drawing of it. On each step, 0xA471 traces a
@@ -261,7 +508,7 @@ While you hang, the vine writes your X and Y (0xA5F9), with a drawing of its
 own: pattern 0x40, or 0x64 facing left (0x819A). Letting go is pressing down
 (0x81A7).
 
-## The jump is a table, not a speed
+### The jump is a table, not a speed
 
 The jump starts at 0x87E9 and the step is kept at +0x17 of the player's
 structure. In the air (0x8820) that number counts from 0x1F to 0 and indexes

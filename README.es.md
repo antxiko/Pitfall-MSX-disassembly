@@ -76,7 +76,7 @@ de entrada puede caer dentro de uno.
   el cartucho firma es el **Copyright 1982, 1984** del pie de la presentación.
 
 Hay más, con la evidencia al lado, en
-[la página de hallazgos](https://antxiko.github.io/Pitfall-MSX-disassembly/es/HALLAZGOS.html).
+[la página de hallazgos](https://antxiko.github.io/Pitfall-MSX-disassembly/es/CURIOSIDADES.html).
 
 ## Lo que sigue abierto
 
@@ -84,7 +84,7 @@ En el código no aparece condición de victoria: no hay contador de tesoros ni
 comparación contra 32. La ruta de 189 pantallas es un cálculo sobre las reglas
 del cartucho, sin validar jugándola. Y los 16 bytes de 0xBAA2 no tienen
 consumidor. Están en
-[la página de preguntas abiertas](https://antxiko.github.io/Pitfall-MSX-disassembly/es/PREGUNTAS-ABIERTAS.html).
+[la página de preguntas abiertas](https://antxiko.github.io/Pitfall-MSX-disassembly/es/CURIOSIDADES.html).
 
 ## Para empezar
 
@@ -99,7 +99,7 @@ make sanity   # lo que el reensamblado no puede cazar
 ```
 
 Las instrucciones completas, en
-[Empezar](https://antxiko.github.io/Pitfall-MSX-disassembly/es/EMPEZAR.html).
+[Empezar](https://antxiko.github.io/Pitfall-MSX-disassembly/es/POR-DENTRO.html).
 
 ## Licencia y atribución
 

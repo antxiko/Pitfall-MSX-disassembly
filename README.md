@@ -76,7 +76,7 @@ one.
   intro.
 
 More, with the evidence next to it, on
-[the findings page](https://antxiko.github.io/Pitfall-MSX-disassembly/FINDINGS.html).
+[the findings page](https://antxiko.github.io/Pitfall-MSX-disassembly/CURIOSITIES.html).
 
 ## What stays open
 
@@ -84,7 +84,7 @@ No victory condition shows up in the code: no treasure counter, no comparison
 against 32. The 189-screen route is a calculation over the cartridge's rules,
 not validated by playing it. And the 16 bytes at 0xBAA2 have no consumer. They
 are on
-[the open questions page](https://antxiko.github.io/Pitfall-MSX-disassembly/OPEN-QUESTIONS.html).
+[the open questions page](https://antxiko.github.io/Pitfall-MSX-disassembly/CURIOSITIES.html).
 
 ## Getting started
 
@@ -99,7 +99,7 @@ make sanity   # what reassembly cannot catch
 ```
 
 Full instructions on
-[Getting started](https://antxiko.github.io/Pitfall-MSX-disassembly/GETTING-STARTED.html).
+[Getting started](https://antxiko.github.io/Pitfall-MSX-disassembly/UNDER-THE-HOOD.html).
 
 ## Licence and attribution
 
